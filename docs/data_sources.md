@@ -19,7 +19,7 @@ The public app uses **Wyscout open data, 2017/18**. It is a historical demo:
 - Old season
 - No Portugal, Netherlands or Championship
 - No market values (budget filter unresolved)
-- Minutes played: not yet checked (should come from the matches file)
+- Minutes played: derived from line-ups, substitutions and red cards (capped at 90; checked for England only)
 
 ## Sources not used in the public app
 
