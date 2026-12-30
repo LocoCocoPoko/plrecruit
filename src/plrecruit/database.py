@@ -47,14 +47,26 @@ CREATE TABLE IF NOT EXISTS matches (
 )
 """
 
+PLAYER_MATCH_TABLE = """
+CREATE TABLE IF NOT EXISTS player_match (
+    match_id       INTEGER NOT NULL REFERENCES matches (match_id),
+    player_id      INTEGER NOT NULL REFERENCES players (player_id),
+    team_id        INTEGER NOT NULL REFERENCES teams (team_id),
+    started        INTEGER NOT NULL CHECK (started IN (0, 1)),
+    minutes_played INTEGER NOT NULL CHECK (minutes_played BETWEEN 1 AND 90),
+    PRIMARY KEY (match_id, player_id)
+)
+"""
+
 connection = sqlite3.connect(get_data_dir() / "plrecruit.db")
 connection.execute(PLAYERS_TABLE)
 connection.execute(TEAMS_TABLE)
 connection.execute(COMPETITIONS_TABLE)
 connection.execute(MATCHES_TABLE)
+connection.execute(PLAYER_MATCH_TABLE)
 connection.commit()
 
-for table in ["players", "teams","competitions","matches"]:
+for table in ["players", "teams","competitions","matches","player_match"]:
     print("---", table, "---")
     for column in connection.execute(f"PRAGMA table_info({table})"):
         print(column[1], column[2])
