@@ -81,4 +81,36 @@ connection.commit()
 print("Players:", connection.execute("SELECT COUNT(*) FROM players").fetchone()[0])
 print("No foot:", connection.execute("SELECT COUNT(*) FROM players WHERE foot IS NULL").fetchone()[0])
 
+matches = []
+for league in ["England", "France", "Germany", "Italy", "Spain"]:
+    with open(get_data_dir() / "raw" / "matches" / f"matches_{league}.json", encoding="utf-8") as f:
+        for m in json.load(f):
+            # label the two teams "home" and "away"
+            sides = {t["side"]: t for t in m["teamsData"].values()}
+            if set(sides) != {"home", "away"}:
+                raise ValueError(f"Bad sides in match {m['wyId']}")
+
+            matches.append((
+                m["wyId"],
+                m["competitionId"],
+                m["gameweek"],
+                m["dateutc"],
+                sides["home"]["teamId"],
+                sides["away"]["teamId"],
+                sides["home"]["score"],
+                sides["away"]["score"],
+            ))
+
+connection.executemany(
+    "INSERT INTO matches VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+    "ON CONFLICT (match_id) DO NOTHING",
+    matches,
+)
+connection.commit()
+
+print("Matches:", connection.execute("SELECT COUNT(*) FROM matches").fetchone()[0])
+print("PL clubs:", connection.execute(
+    "SELECT COUNT(DISTINCT home_team_id) FROM matches WHERE competition_id = 364"
+).fetchone()[0])
+
 connection.close()
