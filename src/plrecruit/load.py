@@ -49,5 +49,36 @@ connection.commit()
 print("Teams:", connection.execute("SELECT COUNT(*) FROM teams").fetchone()[0])
 for row in connection.execute("SELECT name FROM teams WHERE name LIKE 'Deportivo%'"):
     print(row[0])
-    
+
+with open(get_data_dir() / "raw" / "wyscout_players.json", encoding="utf-8") as f:
+    all_players = json.load(f)
+
+players = []
+for p in all_players:
+    foot = p["foot"] if p["foot"] in ("left", "right", "both") else None
+    height = p["height"] or None          # 0 becomes None
+    weight = p["weight"] or None          # 0 becomes None
+    players.append((
+        p["wyId"],
+        fix_name(p["shortName"]),
+        fix_name(p["firstName"]),
+        fix_name(p["lastName"]),
+        p["birthDate"],
+        p["role"]["name"],
+        foot,
+        height,
+        weight,
+        fix_name(p["passportArea"]["name"]),
+    ))
+
+connection.executemany(
+    "INSERT INTO players VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+    "ON CONFLICT (player_id) DO NOTHING",
+    players,
+)
+connection.commit()
+
+print("Players:", connection.execute("SELECT COUNT(*) FROM players").fetchone()[0])
+print("No foot:", connection.execute("SELECT COUNT(*) FROM players WHERE foot IS NULL").fetchone()[0])
+
 connection.close()
